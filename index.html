@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toko Online Modern</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Kustomisasi ringan untuk scrollbar, transisi, dan grid HP sangat kecil */
+    html { scroll-behavior: smooth; }
+    body { background-color: #f8fafc; color: #0f172a; }
+    
+    /* Grid produk responsif: 1 kolom < 380px, 2 kolom >= 380px, 3 kolom md, 4 kolom lg */
+    .product-grid {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+    }
+    @media (min-width: 380px) {
+      .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.875rem;
+      }
+    }
+    @media (min-width: 768px) {
+      .product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+      }
+    }
+    @media (min-width: 1024px) {
+      .product-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+    }
+
+    /* Hide scrollbar for category pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Drawer animation */
+    .drawer-backdrop { transition: opacity 0.25s ease; }
+    .drawer-panel { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    /* Toast animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim { animation: slideUpFade 0.25s ease forwards; }
+
+    /* Line clamp */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-700">
+
+  <!-- ==================== HEADER STICKY ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Nama Toko -->
+      <a href="#" class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 id="headerStoreName" class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">Nusantara Store</h1>
+          <p class="text-[11px] text-slate-500 leading-tight hidden sm:block">Pesan mudah & cepat via WhatsApp</p>
+        </div>
+      </a>
+
+      <!-- Tombol Keranjang -->
+      <button id="openCartBtn" type="button"
+        class="relative inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-semibold px-3.5 sm:px-4 py-2.5 rounded-xl transition shadow-sm text-sm shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+        </svg>
+        <span class="hidden sm:inline">Keranjang</span>
+        <span id="cartBadge" class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 text-xs font-bold bg-white text-brand-700 rounded-full shadow-sm">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-8">
+
+    <!-- Banner Ringkas + Pencarian & Filter -->
+    <section class="mb-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Katalog Produk</h2>
+          <p class="text-sm text-slate-500 mt-0.5">Pilih produk favorit Anda, lihat detail gambar/video, lalu checkout langsung ke WhatsApp.</p>
+        </div>
+
+        <!-- Kotak Pencarian -->
+        <div class="relative w-full md:w-80">
+          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Cari nama produk..."
+            class="w-full pl-11 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition shadow-sm" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Katalog Produk -->
+    <section id="productGrid" class="product-grid">
+      <!-- Kartu produk dirender oleh JavaScript -->
+    </section>
+
+    <!-- State Kosong saat Pencarian Tidak Ditemukan -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white rounded-2xl border border-dashed border-slate-300 mt-4">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-800">Produk tidak ditemukan</h3>
+      <p class="text-sm text-slate-500 mt-1">Coba gunakan kata kunci pencarian lain.</p>
+      <button id="resetFilterBtn" type="button" class="mt-4 inline-flex items-center px-4 py-2 rounded-xl bg-brand-50 text-brand-700 hover:bg-brand-100 font-semibold text-sm transition">
+        Tampilkan Semua Produk
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+      <p>&copy; <span id="footerYear"></span> <span id="footerStoreName" class="font-semibold text-slate-700">Nusantara Store</span>. Seluruh hak cipta dilindungi.</p>
+      <button id="openAdminBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-brand-600 transition underline underline-offset-4">
+        Panel Admin
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL DETAIL PRODUK (GAMBAR / VIDEO) ==================== -->
+  <div id="productModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto flex flex-col">
+      <!-- Header Modal -->
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-100 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Detail Produk</span>
+        <button id="closeProductModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Konten Modal -->
+      <div class="p-4 sm:p-6 space-y-5">
+        <!-- Toggle Tab Gambar / Video -->
+        <div id="modalMediaTabs" class="inline-flex p-1 bg-slate-100 rounded-xl w-full sm:w-auto">
+          <button id="tabImageBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-sm">
+            Gambar Produk
+          </button>
+          <button id="tabVideoBtn" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            Video YouTube
+          </button>
+        </div>
+
+        <!-- Area Media -->
+        <div class="relative w-full aspect-video sm:aspect-[16/10] bg-slate-100 rounded-2xl overflow-hidden border border-slate-200">
+          <img id="modalImage" src="" alt="Gambar Produk" class="w-full h-full object-cover" />
+          <div id="modalVideoContainer" class="hidden w-full h-full bg-black">
+            <!-- iframe di-inject hanya saat tab Video aktif agar halaman ringan -->
+          </div>
+        </div>
+
+        <!-- Info Detail -->
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <h3 id="modalTitle" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">Nama Produk</h3>
+            <p id="modalPrice" class="text-xl sm:text-2xl font-extrabold text-brand-600 shrink-0">Rp 0</p>
+          </div>
+          <p id="modalDesc" class="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">Deskripsi produk...</p>
+        </div>
+
+        <!-- Tombol Aksi Modal -->
+        <div class="pt-2 flex flex-col sm:flex-row gap-3">
+          <button id="modalAddToCartBtn" type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 active:scale-[0.98] text-white font-bold py-3.5 px-6 rounded-xl transition shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Tambah ke Keranjang
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRAWER KERANJANG & CHECKOUT WA ==================== -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <!-- Backdrop -->
+    <div id="cartBackdrop" class="drawer-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-[2px] opacity-0"></div>
+    <!-- Panel Kanan -->
+    <aside id="cartPanel" class="drawer-panel absolute top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col translate-x-full">
+      <!-- Header Drawer -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <h3 class="text-lg font-bold text-slate-900">Keranjang Belanja</h3>
+          <span id="drawerCartCount" class="text-xs font-bold bg-brand-50 text-brand-700 px-2.5 py-0.5 rounded-full">0 item</span>
+        </div>
+        <button id="closeCartBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="Tutup Keranjang">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Konten Scrollable: Daftar Item + Form Checkout -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+        <!-- Daftar Item Keranjang -->
+        <div id="cartItemsContainer" class="space-y-3"></div>
+
+        <!-- State Keranjang Kosong -->
+        <div id="cartEmptyState" class="hidden text-center py-10">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+          </div>
+          <p class="font-bold text-slate-800">Keranjang masih kosong</p>
+          <p class="text-sm text-slate-500 mt-1">Yuk, pilih produk menarik dari katalog kami!</p>
+        </div>
+
+        <!-- Form Data Pembeli -->
+        <form id="checkoutForm" class="hidden space-y-3.5 pt-4 border-t border-slate-200" novalidate>
+          <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wide">Data Pembeli</h4>
+
+          <div>
+            <label for="buyerName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pembeli <span class="text-red-500">*</span></label>
+            <input id="buyerName" type="text" placeholder="Contoh: Budi Santoso"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            <p id="errBuyerName" class="hidden text-xs text-red-600 mt-1 font-medium">Nama pembeli wajib diisi.</p>
+          </div>
+
+          <div>
+            <label for="buyerAddress" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap <span class="text-red-500">*</span></label>
+            <textarea id="buyerAddress" rows="2" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota..."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-none"></textarea>
+            <p id="errBuyerAddress" class="hidden text-xs text-red-600 mt-1 font-medium">Alamat lengkap wajib diisi.</p>
+          </div>
+
+          <div>
+            <label for="shippingMethod" class="block text-xs font-semibold text-slate-700 mb-1">Pilihan Pengiriman</label>
+            <select id="shippingMethod"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+              <option value="Kurir Toko">Kurir Toko</option>
+              <option value="Ekspedisi">Ekspedisi</option>
+              <option value="Ambil di Tempat">Ambil di Tempat</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="orderNotes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Pesanan <span class="text-slate-400 font-normal">(opsional)</span></label>
+            <input id="orderNotes" type="text" placeholder="Contoh: Warna hitam, kirim sore hari..."
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          </div>
+        </form>
+      </div>
+
+      <!-- Footer Drawer: Total & Tombol Checkout WA -->
+      <div id="cartFooter" class="hidden p-5 border-t border-slate-200 bg-slate-50/80 space-y-3 shrink-0">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-600">Total Harga</span>
+          <span id="cartTotalPrice" class="text-xl font-extrabold text-slate-900">Rp 0</span>
+        </div>
+        <button id="checkoutWaBtn" type="button"
+          class="w-full inline-flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-xl transition shadow-md">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+          </svg>
+          Checkout via WhatsApp
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== MODAL PIN ADMIN ==================== -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-6 space-y-4">
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Login Panel Admin</h3>
+        <p class="text-xs text-slate-500 mt-1">Masukkan PIN admin untuk mengelola toko.</p>
+      </div>
+      <form id="pinForm" class="space-y-3">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="Masukkan PIN..." autocomplete="off"
+          class="w-full text-center tracking-widest text-lg font-bold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+        <p id="pinError" class="hidden text-xs text-red-600 text-center font-medium">PIN salah. Silakan coba lagi.</p>
+        <div class="flex gap-2">
+          <button id="cancelPinBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Batal</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm transition">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PANEL ADMIN ==================== -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+      <!-- Header Admin -->
+      <div class="bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Panel Admin Toko</h3>
+          <p class="text-xs text-slate-500">Kelola profil toko, katalog produk, dan ekspor data untuk GitHub Pages.</p>
+        </div>
+        <button id="closeAdminBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Konten Admin Scrollable -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+
+        <!-- Info Cara Kerja GitHub Pages -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs sm:text-sm text-emerald-900 space-y-1.5">
+          <p class="font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Cara Menyimpan Permanen di GitHub Pages
+          </p>
+          <p class="text-emerald-800 leading-relaxed">
+            Karena website ini berjalan statis tanpa database server, semua perubahan di sini langsung tersimpan di <b>browser Anda (localStorage)</b>. 
+            Agar perubahan terlihat permanen oleh <b>semua pengunjung online</b>, klik <b>"Salin Kode Konfigurasi"</b> atau <b>"Export JSON"</b> di bawah, lalu tempelkan ke bagian <code class="bg-white/80 px-1.5 py-0.5 rounded font-mono text-[11px]">CONFIG</code> dan <code class="bg-white/80 px-1.5 py-0.5 rounded font-mono text-[11px]">DEFAULT_PRODUCTS</code> di dalam file <code class="bg-white/80 px-1.5 py-0.5 rounded font-mono text-[11px]">index.html</code> pada repository GitHub Anda.
+          </p>
+        </div>
+
+        <!-- Pengaturan Toko -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h4 class="font-bold text-slate-900">1. Pengaturan Toko</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="adminStoreName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Toko</label>
+              <input id="adminStoreName" type="text" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="adminWaNumber" class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Toko (format 628xxx)</label>
+              <input id="adminWaNumber" type="text" placeholder="6281234567890" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+          </div>
+          <button id="saveSettingsBtn" type="button" class="inline-flex items-center px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm rounded-xl transition">
+            Simpan Pengaturan Toko
+          </button>
+        </section>
+
+        <!-- Form Tambah / Edit Produk -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 id="productFormTitle" class="font-bold text-slate-900">2. Tambah Produk Baru</h4>
+            <button id="cancelEditProductBtn" type="button" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline">Batal Edit</button>
+          </div>
+          <form id="adminProductForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <input type="hidden" id="editProductId" />
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Produk *</label>
+              <input id="prodName" type="text" required placeholder="Contoh: Kopi Arabika Gayo" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Harga (Rp) *</label>
+              <input id="prodPrice" type="number" min="0" required placeholder="75000" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan *</label>
+              <input id="prodUnit" type="text" required placeholder="Contoh: pcs, kg, pack, box, unit" value="pcs" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div class="sm:col-span-2 space-y-2">
+              <label class="block text-xs font-semibold text-slate-700">Gambar Produk (Upload dari HP/PC atau masukkan URL) *</label>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <label class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-sm font-semibold cursor-pointer transition shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  Upload Gambar
+                  <input id="prodImageFile" type="file" accept="image/*" class="hidden" />
+                </label>
+                <span class="text-xs text-slate-400 text-center sm:text-left">atau</span>
+                <input id="prodImage" type="text" placeholder="https://... (atau otomatis terisi saat upload)" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500" />
+              </div>
+              <!-- Pratinjau Gambar Upload / URL -->
+              <div id="prodImagePreviewWrap" class="hidden items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                <img id="prodImagePreview" src="" alt="Preview Gambar" class="w-16 h-16 rounded-lg object-cover bg-slate-200 shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-semibold text-slate-700">Pratinjau Gambar</p>
+                  <p id="prodImageInfo" class="text-[11px] text-slate-500 truncate">Siap disimpan</p>
+                </div>
+                <button id="clearProdImageBtn" type="button" class="text-xs font-semibold text-red-600 hover:text-red-700 px-2.5 py-1 rounded-lg hover:bg-red-50 transition">Hapus</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">URL Video YouTube <span class="text-slate-400 font-normal">(opsional: link watch?v=, youtu.be/, atau shorts/)</span></label>
+              <input id="prodVideo" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat *</label>
+              <textarea id="prodDesc" rows="2" required placeholder="Jelaskan keunggulan produk..." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-brand-500 resize-none"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <button id="saveProductBtn" type="submit" class="inline-flex items-center px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition">
+                + Tambah Produk
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Daftar Produk Admin -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+          <h4 class="font-bold text-slate-900">3. Daftar Produk (<span id="adminProdCount">0</span>)</h4>
+          <div id="adminProductList" class="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- Export / Import / Reset Data -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+          <h4 class="font-bold text-slate-900">4. Backup & Deploy GitHub Pages</h4>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="copyConfigBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold text-xs sm:text-sm rounded-xl transition">
+              Salin Kode Konfigurasi
+            </button>
+            <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs sm:text-sm rounded-xl transition">
+              Export JSON
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+              Import JSON
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="resetDefaultBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs sm:text-sm rounded-xl transition">
+              Reset ke Default
+            </button>
+          </div>
+          <!-- Area pratinjau kode opsional jika salin otomatis butuh dilihat -->
+          <textarea id="exportPreview" readonly class="hidden w-full h-36 p-3 bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl focus:outline-none"></textarea>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden toast-anim bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 max-w-[90vw]">
+    <span class="w-2 h-2 rounded-full bg-brand-500 shrink-0"></span>
+    <span id="toastText">Berhasil!</span>
+  </div>
+
+  <!-- ==================== TOMBOL WHATSAPP MENGAMBANG (FLOATING) ==================== -->
+  <a id="floatingWaBtn" href="#" target="_blank" rel="noopener noreferrer" aria-label="Chat Admin via WhatsApp"
+    class="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 bg-[#25D366] hover:bg-[#1fb85a] active:scale-95 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-200">
+    <!-- Efek pulse halus -->
+    <span class="absolute inset-0 rounded-full bg-[#25D366] opacity-30 animate-ping pointer-events-none"></span>
+    <svg class="relative w-6 h-6 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+    </svg>
+    <span class="relative hidden sm:inline text-sm font-bold tracking-tight pr-0.5">Chat Admin</span>
+  </a>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    /* ==========================================================================
+       KONFIGURASI UTAMA TOKO (Ubah di sini untuk hosting permanen GitHub Pages)
+       ========================================================================== */
+    const CONFIG = {
+      storeName: "Nusantara Store",   // Nama Toko Default
+      waNumber: "6281234567890",      // Nomor WA Default (wajib diawali 62 tanpa + atau spasi)
+      adminPin: "1234"                // PIN untuk masuk ke Panel Admin
+    };
+
+    /* DATA PRODUK DEFAULT (6 contoh produk lengkap dengan gambar & video YouTube) */
+    const DEFAULT_PRODUCTS = [
+      {
+        id: "p1",
+        name: "Kopi Arabika Gayo Premium 250g",
+        price: 85000,
+        unit: "pack",
+        image: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        description: "Biji kopi Arabika asli dataran tinggi Gayo Aceh dengan sangrai medium. Memiliki aroma harum floral dan keasaman seimbang, cocok untuk seduhan V60 maupun tubruk."
+      },
+      {
+        id: "p2",
+        name: "Headphone Wireless Studio Pro",
+        price: 499000,
+        unit: "unit",
+        image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://youtu.be/aqz-KE-bpKQ",
+        description: "Headphone nirkabel Bluetooth 5.3 dengan bass mendalam, baterai tahan hingga 30 jam, dan bantalan telinga super lembut untuk kenyamanan seharian."
+      },
+      {
+        id: "p3",
+        name: "Tas Ransel Kanvas Minimalis",
+        price: 215000,
+        unit: "pcs",
+        image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://www.youtube.com/shorts/tgbNymZ7vqY",
+        description: "Ransel harian berbahan kanvas water-repellent dengan kompartemen laptop hingga 15.6 inci. Jahitan kuat dan desain modern cocok untuk kerja maupun kuliah."
+      },
+      {
+        id: "p4",
+        name: "Smartwatch Sport Fitness Tracker",
+        price: 345000,
+        unit: "unit",
+        image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "",
+        description: "Jam tangan pintar anti air IP68 dengan pemantau detak jantung, pelacak langkah, notifikasi pesan WhatsApp, dan daya tahan baterai hingga 10 hari."
+      },
+      {
+        id: "p5",
+        name: "Sepatu Sneakers Kasual Putih",
+        price: 320000,
+        unit: "pasang",
+        image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+        description: "Sneakers stylish berbahan ringan dengan sol empuk anti slip. Mudah dipadukan dengan berbagai gaya pakaian santai maupun semi-formal."
+      },
+      {
+        id: "p6",
+        name: "Tumbler Stainless Vacuum 500ml",
+        price: 115000,
+        unit: "pcs",
+        image: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "",
+        description: "Botol minum stainless steel food-grade double wall yang menjaga minuman tetap panas hingga 8 jam atau dingin hingga 12 jam. Anti bocor dan bebas BPA."
+      }
+    ];
+
+    /* KUNCI STORAGE */
+    const STORAGE_KEYS = {
+      settings: "toko_wa_settings_v1",
+      products: "toko_wa_products_v1",
+      cart: "toko_wa_cart_v1"
+    };
+
+    /* FALLBACK GAMBAR JIKA URL ERROR */
+    const FALLBACK_IMAGE = "https://placehold.co/600x450/e2e8f0/475569?text=Gambar+Produk";
+
+    /* STATE APLIKASI */
+    let settings = loadFromStorage(STORAGE_KEYS.settings, {
+      storeName: CONFIG.storeName,
+      waNumber: CONFIG.waNumber
+    });
+    let products = loadFromStorage(STORAGE_KEYS.products, DEFAULT_PRODUCTS);
+    let cart = loadFromStorage(STORAGE_KEYS.cart, []);
+    let searchQuery = "";
+    let activeModalProduct = null;
+    let toastTimer = null;
+
+    /* ==================== HELPER FUNCTIONS ==================== */
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredClone(fallback);
+      } catch (e) {
+        return structuredClone(fallback);
+      }
+    }
+
+    function saveToStorage(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch (e) {
+        console.warn("Gagal menyimpan ke localStorage:", e);
+      }
+    }
+
+    function formatRupiah(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Mengonversi berbagai format link YouTube ke format embed iframe:
+     * - https://www.youtube.com/watch?v=ID
+     * - https://youtu.be/ID
+     * - https://www.youtube.com/shorts/ID
+     * - https://www.youtube.com/embed/ID
+     */
+    function getYoutubeEmbedUrl(url) {
+      if (!url || typeof url !== "string") return "";
+      const clean = url.trim();
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+        /[?&]v=([A-Za-z0-9_-]{11})/
+      ];
+      for (const regex of patterns) {
+        const match = clean.match(regex);
+        if (match && match[1]) {
+          return `https://www.youtube.com/embed/${match[1]}?rel=0`;
+        }
+      }
+      return "";
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastText").textContent = message;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 2500);
+    }
+
+    /* ==================== RENDER TOKO & KATALOG ==================== */
+    function renderStoreIdentity() {
+      const name = settings.storeName || CONFIG.storeName;
+      const waNumber = String(settings.waNumber || CONFIG.waNumber).replace(/\D/g, "");
+      document.title = `${name} - Toko Online`;
+      document.getElementById("headerStoreName").textContent = name;
+      document.getElementById("footerStoreName").textContent = name;
+      document.getElementById("footerYear").textContent = new Date().getFullYear();
+
+      // Sinkronkan link tombol WhatsApp mengambang dengan nomor & nama toko terbaru
+      const floatingWaBtn = document.getElementById("floatingWaBtn");
+      if (floatingWaBtn) {
+        const greeting = encodeURIComponent(`Halo Admin *${name}*, saya ingin bertanya tentang produk.`);
+        floatingWaBtn.href = `https://wa.me/${waNumber}?text=${greeting}`;
+      }
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const emptyState = document.getElementById("emptyState");
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = products.filter(p => {
+        if (!q) return true;
+        return (p.name || "").toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(p => {
+        const hasVideo = Boolean(getYoutubeEmbedUrl(p.videoUrl));
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
+            <div class="relative aspect-square bg-slate-100 overflow-hidden cursor-pointer group" data-open-modal="${escapeHtml(p.id)}">
+              <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}"
+                onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+              ${hasVideo ? `
+                <span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-slate-900/75 backdrop-blur-sm text-white text-[10px] font-semibold px-2 py-1 rounded-full">
+                  <svg class="w-3 h-3 text-red-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                  Video
+                </span>
+              ` : ""}
+            </div>
+            <div class="p-3 sm:p-4 flex-1 flex flex-col">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug line-clamp-2 cursor-pointer hover:text-brand-600 transition" data-open-modal="${escapeHtml(p.id)}">
+                ${escapeHtml(p.name)}
+              </h3>
+              <p class="text-xs text-slate-500 mt-1 line-clamp-2 flex-1">${escapeHtml(p.description || "")}</p>
+              <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2.5">
+                <p class="text-sm sm:text-base font-extrabold text-brand-600">
+                  ${formatRupiah(p.price)}<span class="text-xs font-medium text-slate-500"> / ${escapeHtml(p.unit || "pcs")}</span>
+                </p>
+                <div class="flex gap-1.5">
+                  <button type="button" data-open-modal="${escapeHtml(p.id)}"
+                    class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+                    Detail
+                  </button>
+                  <button type="button" data-add-cart="${escapeHtml(p.id)}"
+                    class="flex-1 inline-flex items-center justify-center gap-1 bg-brand-500 hover:bg-brand-600 active:scale-95 text-white text-xs font-bold py-2 px-2.5 rounded-xl transition">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Keranjang
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-open-modal]").forEach(el => {
+        el.addEventListener("click", () => openProductModal(el.getAttribute("data-open-modal")));
+      });
+      grid.querySelectorAll("[data-add-cart]").forEach(btn => {
+        btn.addEventListener("click", () => addToCart(btn.getAttribute("data-add-cart")));
+      });
+    }
+
+    /* ==================== MODAL DETAIL PRODUK (GAMBAR / VIDEO) ==================== */
+    const productModal = document.getElementById("productModal");
+    const tabImageBtn = document.getElementById("tabImageBtn");
+    const tabVideoBtn = document.getElementById("tabVideoBtn");
+    const modalImage = document.getElementById("modalImage");
+    const modalVideoContainer = document.getElementById("modalVideoContainer");
+
+    function switchModalMedia(mode) {
+      if (mode === "video" && activeModalProduct) {
+        const embedUrl = getYoutubeEmbedUrl(activeModalProduct.videoUrl);
+        if (embedUrl) {
+          modalImage.classList.add("hidden");
+          modalVideoContainer.classList.remove("hidden");
+          modalVideoContainer.innerHTML = `<iframe src="${embedUrl}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+          tabVideoBtn.classList.add("bg-white", "text-slate-900", "shadow-sm");
+          tabVideoBtn.classList.remove("text-slate-500");
+          tabImageBtn.classList.remove("bg-white", "text-slate-900", "shadow-sm");
+          tabImageBtn.classList.add("text-slate-500");
+          return;
+        }
+      }
+      modalVideoContainer.innerHTML = "";
+      modalVideoContainer.classList.add("hidden");
+      modalImage.classList.remove("hidden");
+      tabImageBtn.classList.add("bg-white", "text-slate-900", "shadow-sm");
+      tabImageBtn.classList.remove("text-slate-500");
+      tabVideoBtn.classList.remove("bg-white", "text-slate-900", "shadow-sm");
+      tabVideoBtn.classList.add("text-slate-500");
+    }
+
+    function openProductModal(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) return;
+      activeModalProduct = product;
+
+      document.getElementById("modalTitle").textContent = product.name;
+      document.getElementById("modalPrice").innerHTML = `${formatRupiah(product.price)}<span class="text-sm font-medium text-slate-500"> / ${escapeHtml(product.unit || "pcs")}</span>`;
+      document.getElementById("modalDesc").textContent = product.description || "";
+      modalImage.src = product.image || FALLBACK_IMAGE;
+      modalImage.onerror = function() { this.onerror = null; this.src = FALLBACK_IMAGE; };
+
+      const hasVideo = Boolean(getYoutubeEmbedUrl(product.videoUrl));
+      document.getElementById("modalMediaTabs").classList.toggle("hidden", !hasVideo);
+      switchModalMedia("image");
+
+      productModal.classList.remove("hidden");
+      productModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeProductModal() {
+      modalVideoContainer.innerHTML = ""; // Hentikan pemutaran YouTube
+      productModal.classList.add("hidden");
+      productModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+      activeModalProduct = null;
+    }
+
+    tabImageBtn.addEventListener("click", () => switchModalMedia("image"));
+    tabVideoBtn.addEventListener("click", () => switchModalMedia("video"));
+    document.getElementById("closeProductModalBtn").addEventListener("click", closeProductModal);
+    productModal.addEventListener("click", (e) => { if (e.target === productModal) closeProductModal(); });
+    document.getElementById("modalAddToCartBtn").addEventListener("click", () => {
+      if (activeModalProduct) addToCart(activeModalProduct.id);
+    });
+
+    /* ==================== KERANJANG BELANJA ==================== */
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      const existing = cart.find(item => item.id === productId);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: product.id, qty: 1 });
+      }
+      saveToStorage(STORAGE_KEYS.cart, cart);
+      renderCartUI();
+      showToast(`"${product.name}" ditambahkan ke keranjang`);
+    }
+
+    function updateCartQty(productId, delta) {
+      const item = cart.find(i => i.id === productId);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        cart = cart.filter(i => i.id !== productId);
+      }
+      saveToStorage(STORAGE_KEYS.cart, cart);
+      renderCartUI();
+    }
+
+    function removeFromCart(productId) {
+      cart = cart.filter(i => i.id !== productId);
+      saveToStorage(STORAGE_KEYS.cart, cart);
+      renderCartUI();
+    }
+
+    function getEnrichedCart() {
+      // Sinkronkan item keranjang dengan data produk terbaru
+      return cart
+        .map(item => {
+          const product = products.find(p => p.id === item.id);
+          if (!product) return null;
+          return { ...product, qty: item.qty, subtotal: product.price * item.qty };
+        })
+        .filter(Boolean);
+    }
+
+    function renderCartUI() {
+      const items = getEnrichedCart();
+      const totalQty = items.reduce((sum, i) => sum + i.qty, 0);
+      const totalPrice = items.reduce((sum, i) => sum + i.subtotal, 0);
+
+      document.getElementById("cartBadge").textContent = totalQty;
+      document.getElementById("drawerCartCount").textContent = `${totalQty} item`;
+      document.getElementById("cartTotalPrice").textContent = formatRupiah(totalPrice);
+
+      const container = document.getElementById("cartItemsContainer");
+      const emptyEl = document.getElementById("cartEmptyState");
+      const formEl = document.getElementById("checkoutForm");
+      const footerEl = document.getElementById("cartFooter");
+
+      if (items.length === 0) {
+        container.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        formEl.classList.add("hidden");
+        footerEl.classList.add("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      formEl.classList.remove("hidden");
+      footerEl.classList.remove("hidden");
+
+      container.innerHTML = items.map(item => `
+        <div class="flex gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-200/70">
+          <img src="${escapeHtml(item.image || FALLBACK_IMAGE)}" alt="${escapeHtml(item.name)}"
+            onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+            class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-200" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <h5 class="text-sm font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(item.name)}</h5>
+              <button type="button" data-remove="${escapeHtml(item.id)}" class="text-slate-400 hover:text-red-500 p-1 shrink-0 transition" aria-label="Hapus">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${formatRupiah(item.price)} / ${escapeHtml(item.unit || "pcs")}</p>
+            <div class="mt-2 flex items-center justify-between">
+              <div class="inline-flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
+                <button type="button" data-dec="${escapeHtml(item.id)}" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold">−</button>
+                <span class="w-8 text-center text-xs font-bold text-slate-900">${item.qty}</span>
+                <button type="button" data-inc="${escapeHtml(item.id)}" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold">+</button>
+              </div>
+              <span class="text-sm font-extrabold text-brand-600">${formatRupiah(item.subtotal)}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      container.querySelectorAll("[data-inc]").forEach(btn => btn.addEventListener("click", () => updateCartQty(btn.getAttribute("data-inc"), 1)));
+      container.querySelectorAll("[data-dec]").forEach(btn => btn.addEventListener("click", () => updateCartQty(btn.getAttribute("data-dec"), -1)));
+      container.querySelectorAll("[data-remove]").forEach(btn => btn.addEventListener("click", () => removeFromCart(btn.getAttribute("data-remove"))));
+    }
+
+    /* Buka & Tutup Drawer Keranjang */
+    const cartDrawer = document.getElementById("cartDrawer");
+    const cartBackdrop = document.getElementById("cartBackdrop");
+    const cartPanel = document.getElementById("cartPanel");
+
+    function openCart() {
+      cartDrawer.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        cartBackdrop.classList.remove("opacity-0");
+        cartPanel.classList.remove("translate-x-full");
+      });
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeCart() {
+      cartBackdrop.classList.add("opacity-0");
+      cartPanel.classList.add("translate-x-full");
+      setTimeout(() => {
+        cartDrawer.classList.add("hidden");
+        document.body.classList.remove("overflow-hidden");
+      }, 280);
+    }
+
+    document.getElementById("openCartBtn").addEventListener("click", openCart);
+    document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+    cartBackdrop.addEventListener("click", closeCart);
+
+    /* ==================== CHECKOUT VIA WHATSAPP ==================== */
+    document.getElementById("checkoutWaBtn").addEventListener("click", () => {
+      const items = getEnrichedCart();
+      if (items.length === 0) return;
+
+      const nameInput = document.getElementById("buyerName");
+      const addressInput = document.getElementById("buyerAddress");
+      const shipping = document.getElementById("shippingMethod").value;
+      const notes = document.getElementById("orderNotes").value.trim();
+
+      const errName = document.getElementById("errBuyerName");
+      const errAddress = document.getElementById("errBuyerAddress");
+
+      const nameVal = nameInput.value.trim();
+      const addressVal = addressInput.value.trim();
+      let valid = true;
+
+      if (!nameVal) { errName.classList.remove("hidden"); nameInput.focus(); valid = false; } else { errName.classList.add("hidden"); }
+      if (!addressVal) { errAddress.classList.remove("hidden"); if (valid) addressInput.focus(); valid = false; } else { errAddress.classList.add("hidden"); }
+      if (!valid) return;
+
+      const total = items.reduce((sum, i) => sum + i.subtotal, 0);
+      const waNumber = String(settings.waNumber || CONFIG.waNumber).replace(/\D/g, "");
+      const storeName = settings.storeName || CONFIG.storeName;
+
+      const itemLines = items.map((i, idx) =>
+        `${idx + 1}. ${i.name} (${i.qty} ${i.unit || "pcs"}) = ${formatRupiah(i.subtotal)}`
+      ).join("\n");
+
+      let message = `Halo *${storeName}*, saya ingin memesan produk berikut:\n\n`;
+      message += `*DAFTAR PESANAN:*\n${itemLines}\n\n`;
+      message += `*Total Harga:* ${formatRupiah(total)}\n`;
+      message += `--------------------------------\n`;
+      message += `*Nama Pembeli:* ${nameVal}\n`;
+      message += `*Alamat Lengkap:* ${addressVal}\n`;
+      message += `*Pengiriman:* ${shipping}\n`;
+      if (notes) message += `*Catatan:* ${notes}\n`;
+
+      const encodedMessage = encodeURIComponent(message);
+      const waUrl = `https://wa.me/${waNumber}?text=${encodedMessage}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    });
+
+    /* ==================== PENCARIAN PRODUK ==================== */
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderProducts();
+    });
+
+    document.getElementById("resetFilterBtn").addEventListener("click", () => {
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      renderProducts();
+    });
+
+    /* ==================== PANEL ADMIN & PIN ==================== */
+    const pinModal = document.getElementById("pinModal");
+    const adminModal = document.getElementById("adminModal");
+    const pinInput = document.getElementById("pinInput");
+    const pinError = document.getElementById("pinError");
+
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      pinInput.value = "";
+      pinError.classList.add("hidden");
+      pinModal.classList.remove("hidden");
+      pinModal.classList.add("flex");
+      setTimeout(() => pinInput.focus(), 100);
+    });
+
+    document.getElementById("cancelPinBtn").addEventListener("click", () => {
+      pinModal.classList.add("hidden");
+      pinModal.classList.remove("flex");
+    });
+
+    document.getElementById("pinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pinInput.value === CONFIG.adminPin) {
+        pinModal.classList.add("hidden");
+        pinModal.classList.remove("flex");
+        openAdminPanel();
+      } else {
+        pinError.classList.remove("hidden");
+        pinInput.select();
+      }
+    });
+
+    function openAdminPanel() {
+      document.getElementById("adminStoreName").value = settings.storeName;
+      document.getElementById("adminWaNumber").value = settings.waNumber;
+      resetProductForm();
+      renderAdminProducts();
+      adminModal.classList.remove("hidden");
+      adminModal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeAdminPanel() {
+      adminModal.classList.add("hidden");
+      adminModal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+      document.getElementById("exportPreview").classList.add("hidden");
+    }
+
+    document.getElementById("closeAdminBtn").addEventListener("click", closeAdminPanel);
+
+    /* Simpan Pengaturan Toko */
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      const name = document.getElementById("adminStoreName").value.trim() || CONFIG.storeName;
+      const wa = document.getElementById("adminWaNumber").value.replace(/\D/g, "") || CONFIG.waNumber;
+      settings = { storeName: name, waNumber: wa };
+      saveToStorage(STORAGE_KEYS.settings, settings);
+      renderStoreIdentity();
+      showToast("Pengaturan toko berhasil disimpan");
+    });
+
+    /* CRUD Produk di Panel Admin */
+    function renderAdminProducts() {
+      document.getElementById("adminProdCount").textContent = products.length;
+      const list = document.getElementById("adminProductList");
+      if (products.length === 0) {
+        list.innerHTML = `<p class="text-sm text-slate-500 py-4 text-center">Belum ada produk.</p>`;
+        return;
+      }
+      list.innerHTML = products.map(p => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+              class="w-12 h-12 rounded-xl object-cover shrink-0 bg-slate-100" />
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(p.name)}</p>
+              <p class="text-xs font-semibold text-brand-600">${formatRupiah(p.price)} <span class="text-slate-500 font-normal">/ ${escapeHtml(p.unit || "pcs")}</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-admin-edit="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Edit</button>
+            <button type="button" data-admin-del="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">Hapus</button>
+          </div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll("[data-admin-edit]").forEach(btn => btn.addEventListener("click", () => startEditProduct(btn.getAttribute("data-admin-edit"))));
+      list.querySelectorAll("[data-admin-del]").forEach(btn => btn.addEventListener("click", () => deleteProduct(btn.getAttribute("data-admin-del"))));
+    }
+
+    function startEditProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("editProductId").value = p.id;
+      document.getElementById("prodName").value = p.name;
+      document.getElementById("prodPrice").value = p.price;
+      document.getElementById("prodUnit").value = p.unit || "pcs";
+      document.getElementById("prodImage").value = p.image;
+      updateProdImagePreview(p.image, p.image && p.image.startsWith("data:") ? "Gambar upload tersimpan" : "Dari URL gambar");
+      document.getElementById("prodVideo").value = p.videoUrl || "";
+      document.getElementById("prodDesc").value = p.description;
+      document.getElementById("productFormTitle").textContent = "2. Edit Produk";
+      document.getElementById("saveProductBtn").textContent = "Simpan Perubahan";
+      document.getElementById("cancelEditProductBtn").classList.remove("hidden");
+    }
+
+    function resetProductForm() {
+      document.getElementById("adminProductForm").reset();
+      document.getElementById("editProductId").value = "";
+      document.getElementById("prodImageFile").value = "";
+      updateProdImagePreview("", "");
+      document.getElementById("productFormTitle").textContent = "2. Tambah Produk Baru";
+      document.getElementById("saveProductBtn").textContent = "+ Tambah Produk";
+      document.getElementById("cancelEditProductBtn").classList.add("hidden");
+    }
+
+    /* Pratinjau & Kompresi Upload Gambar Produk */
+    function updateProdImagePreview(src, infoText) {
+      const wrap = document.getElementById("prodImagePreviewWrap");
+      const img = document.getElementById("prodImagePreview");
+      const info = document.getElementById("prodImageInfo");
+      if (src) {
+        img.src = src;
+        info.textContent = infoText || "Siap disimpan";
+        wrap.classList.remove("hidden");
+        wrap.classList.add("flex");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+        wrap.classList.remove("flex");
+      }
+    }
+
+    function compressImageToDataUrl(file, maxWidth = 800, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("File bukan gambar yang valid"));
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("prodImageFile").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        showToast("Memproses gambar...");
+        const dataUrl = await compressImageToDataUrl(file);
+        document.getElementById("prodImage").value = dataUrl;
+        const sizeKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+        updateProdImagePreview(dataUrl, `${file.name} (~${sizeKb} KB, terkompresi)`);
+        showToast("Gambar berhasil diunggah!");
+      } catch (err) {
+        showToast("Gagal memproses gambar. Pastikan file berupa gambar.");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("prodImage").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      updateProdImagePreview(val, val.startsWith("data:") ? "Gambar upload tersimpan" : "Dari URL gambar");
+    });
+
+    document.getElementById("clearProdImageBtn").addEventListener("click", () => {
+      document.getElementById("prodImage").value = "";
+      document.getElementById("prodImageFile").value = "";
+      updateProdImagePreview("", "");
+    });
+
+    document.getElementById("cancelEditProductBtn").addEventListener("click", resetProductForm);
+
+    document.getElementById("adminProductForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editProductId").value;
+      const imageVal = document.getElementById("prodImage").value.trim();
+      if (!imageVal) {
+        showToast("Silakan upload gambar atau masukkan URL gambar produk.");
+        return;
+      }
+      const payload = {
+        id: editId || "p" + Date.now(),
+        name: document.getElementById("prodName").value.trim(),
+        price: Number(document.getElementById("prodPrice").value) || 0,
+        unit: document.getElementById("prodUnit").value.trim() || "pcs",
+        image: imageVal,
+        videoUrl: document.getElementById("prodVideo").value.trim(),
+        description: document.getElementById("prodDesc").value.trim()
+      };
+
+      if (editId) {
+        products = products.map(p => p.id === editId ? payload : p);
+        showToast("Produk berhasil diperbarui");
+      } else {
+        products.unshift(payload);
+        showToast("Produk baru berhasil ditambahkan");
+      }
+
+      saveToStorage(STORAGE_KEYS.products, products);
+      resetProductForm();
+      renderAdminProducts();
+      renderProducts();
+      renderCartUI();
+    });
+
+    function deleteProduct(id) {
+      products = products.filter(p => p.id !== id);
+      cart = cart.filter(c => c.id !== id);
+      saveToStorage(STORAGE_KEYS.products, products);
+      saveToStorage(STORAGE_KEYS.cart, cart);
+      renderAdminProducts();
+      renderProducts();
+      renderCartUI();
+      showToast("Produk telah dihapus");
+    }
+
+    /* Export / Salin Kode Konfigurasi / Import / Reset */
+    function buildExportSnippet() {
+      return `const CONFIG = {\n  storeName: ${JSON.stringify(settings.storeName)},\n  waNumber: ${JSON.stringify(settings.waNumber)},\n  adminPin: ${JSON.stringify(CONFIG.adminPin)}\n};\n\nconst DEFAULT_PRODUCTS = ${JSON.stringify(products, null, 2)};`;
+    }
+
+    document.getElementById("copyConfigBtn").addEventListener("click", () => {
+      const snippet = buildExportSnippet();
+      const preview = document.getElementById("exportPreview");
+      preview.value = snippet;
+      preview.classList.remove("hidden");
+      preview.select();
+      try {
+        document.execCommand("copy");
+        showToast("Kode konfigurasi berhasil disalin!");
+      } catch (e) {
+        showToast("Silakan salin manual dari kotak kode di bawah.");
+      }
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const data = { settings, products };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "data-toko.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File data-toko.json berhasil diunduh");
+    });
+
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.settings) {
+            settings = parsed.settings;
+            saveToStorage(STORAGE_KEYS.settings, settings);
+            document.getElementById("adminStoreName").value = settings.storeName || "";
+            document.getElementById("adminWaNumber").value = settings.waNumber || "";
+          }
+          if (Array.isArray(parsed.products)) {
+            products = parsed.products;
+            saveToStorage(STORAGE_KEYS.products, products);
+          }
+          renderStoreIdentity();
+          renderAdminProducts();
+          renderProducts();
+          renderCartUI();
+          showToast("Data JSON berhasil diimpor!");
+        } catch (err) {
+          showToast("Format file JSON tidak valid.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      settings = { storeName: CONFIG.storeName, waNumber: CONFIG.waNumber };
+      products = structuredClone(DEFAULT_PRODUCTS);
+      saveToStorage(STORAGE_KEYS.settings, settings);
+      saveToStorage(STORAGE_KEYS.products, products);
+      document.getElementById("adminStoreName").value = settings.storeName;
+      document.getElementById("adminWaNumber").value = settings.waNumber;
+      renderStoreIdentity();
+      renderAdminProducts();
+      renderProducts();
+      renderCartUI();
+      showToast("Data direset ke konfigurasi default");
+    });
+
+    /* ==================== INISIALISASI ==================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      renderStoreIdentity();
+      renderProducts();
+      renderCartUI();
+    });
+  </script>
+</body>
+</html>
